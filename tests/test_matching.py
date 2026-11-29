@@ -88,11 +88,11 @@ def test_assignment_is_logged_and_changes_availability(con):
     assert repo.decision_log(con)[0]["new_cleaner"] == "Mikko T."
 
 
-def _tiny_context(first_end_hhmm_minutes, second_start):
+def _tiny_context(first_end, second_start):
     cleaner = Cleaner(1, "A", "X", 480, False, frozenset({"home_cleaning"}), frozenset({"fi"}))
     customers = {1: Customer(1, "C1", "X", "none", "fi", "door_code", None),
                  2: Customer(2, "C2", "Y", "none", "fi", "door_code", None)}
-    booked = Visit(1, 1, 1, "2026-11-30", first_end_hhmm_minutes - 60, 60, "home_cleaning", "planned")
+    booked = Visit(1, 1, 1, "2026-11-30", first_end - 60, 60, "home_cleaning", "planned")
     target = Visit(2, 2, None, "2026-11-30", second_start, 60, "home_cleaning", "planned")
     travel = {("X", "X"): 10, ("Y", "Y"): 10, ("X", "Y"): 15, ("Y", "X"): 15}
     ctx = DayContext({1: cleaner}, customers, [booked, target], set(), {}, travel)
@@ -104,6 +104,11 @@ def test_travel_time_boundary():
     assert hard_rule_violations(target, cleaner, ctx) == []
     target, cleaner, ctx = _tiny_context(600, 614)
     assert hard_rule_violations(target, cleaner, ctx)
+
+
+def test_overlapping_visit_is_rejected():
+    target, cleaner, ctx = _tiny_context(600, 570)   # booked 9:00-10:00, target 9:30-10:30
+    assert hard_rule_violations(target, cleaner, ctx)[0].startswith("Ei ehdi")
 
 
 def test_daily_limit_boundary_allows_exact_maximum():

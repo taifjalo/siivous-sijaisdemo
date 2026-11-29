@@ -1,5 +1,6 @@
 -- Cleaning substitute planner: database schema (SQLite).
--- All data is fictional. In production the same schema maps directly to MySQL/MariaDB.
+-- All data is fictional. The same data model moves to MySQL/MariaDB with small type changes
+-- (e.g. TEXT keys to VARCHAR, dates to DATE/TIME).
 
 PRAGMA foreign_keys = ON;
 

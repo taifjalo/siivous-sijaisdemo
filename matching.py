@@ -23,7 +23,7 @@ class DayContext:
     """Everything the rules need to know about one day."""
     cleaners: dict          # id -> Cleaner
     customers: dict         # id -> Customer
-    visits: list            # planned visits of the day
+    visits: list            # all visits of the day (any status)
     absent_ids: set         # cleaners absent on this day
     familiarity: dict       # (customer_id, cleaner_id) -> number of done visits
     travel: dict            # (area_a, area_b) -> minutes
@@ -58,7 +58,7 @@ def hard_rule_violations(visit: Visit, cleaner: Cleaner, ctx: DayContext) -> lis
     reasons = []
 
     if cleaner.id in ctx.absent_ids:
-        return ["Poissa tänään"]
+        return ["Poissa"]
     if visit.service not in cleaner.skills:
         reasons.append(f"Ei taitoa: {SERVICE_LABELS[visit.service]}")
     if customer.pets != "none" and cleaner.no_pet_homes:

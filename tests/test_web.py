@@ -81,6 +81,18 @@ def test_repeated_form_does_not_save_twice(client):
     assert log_rows(client) == 2
 
 
+def test_new_customer_gets_a_confirmation(client):
+    assert "Uusi tilaus · ei siivoojaa" in client.get("/").get_data(as_text=True)
+    done = client.post(f"/visit/{visit_id(client, 'Salo')}/assign", data={"cleaner_id": 4}).get_data(as_text=True)
+    assert "Vahvistamme siivouskäyntinne" in done
+
+
+def test_absence_form_rejects_invalid_date(client):
+    response = client.post("/absence", data={"cleaner_id": 1, "start_date": "30.11.2026"}, follow_redirects=True)
+    assert "Tarkista päivämäärät" in response.get_data(as_text=True)
+    assert "Vaativat toimenpiteitä (1)" in response.get_data(as_text=True)
+
+
 def test_reset_restores_initial_state(client):
     client.post("/absence", data={"cleaner_id": 1, "start_date": "2026-11-30", "end_date": "2026-11-30"})
     client.post("/reset")

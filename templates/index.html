@@ -38,13 +38,13 @@
       <li>
         <span class="time">{{ to_hhmm(v.start) }}–{{ to_hhmm(v.end) }}</span>
         <span>{{ cu.name }}, {{ cu.area }} · {{ SERVICE[v.service] }}</span>
-        <span class="badge">{{ "Ei siivoojaa" if v.cleaner_id is none else "Siivooja poissa" }}</span>
+        <span class="badge">{% if v.cleaner_id is none %}Uusi tilaus · ei siivoojaa{% else %}Poissa: {{ ctx.cleaners[v.cleaner_id].name }}{% endif %}</span>
         <a class="button" href="{{ url_for('visit_page', visit_id=v.id) }}">Etsi siivooja</a>
       </li>
     {% endfor %}
     </ul>
   {% else %}
-    <p>Kaikilla käynneillä on siivooja.</p>
+    <p>Ei avoimia käyntejä.</p>
   {% endif %}
 </section>
 
