@@ -6,7 +6,7 @@ SERVICE_LABELS = {
     "window_cleaning": "ikkunanpesu",
     "move_out_cleaning": "muuttosiivous",
 }
-LANGUAGE_LABELS = {"fi": "suomi", "sv": "ruotsi", "en": "englanti", "ru": "venäjä", "ar": "arabia"}
+LANGUAGE_LABELS = {"fi": "suomi", "sv": "ruotsi", "en": "englanti", "ru": "venäjä", "et": "viron"}
 PET_LABELS = {"none": "ei lemmikkejä", "cat": "kissa", "dog": "koira", "rabbit": "kani", "other": "muu lemmikki"}
 ACCESS_LABELS = {
     "door_code": "ovikoodi",
