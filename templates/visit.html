@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Käynti{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('index') }}">← Päivänäkymä</a></p>
+
+<section class="card">
+  <h1>{{ customer.name }} · {{ to_hhmm(visit.start) }}–{{ to_hhmm(visit.end) }}</h1>
+  <p class="meta">{{ SERVICE[visit.service] }} · {{ customer.area }} · {{ PETS[customer.pets] }} ·
+    kieli: {{ LANGUAGE[customer.language] }} · pääsy: {{ ACCESS[customer.access] }}</p>
+  {% if customer.regular_cleaner_id %}
+    <p class="meta">Vakiosiivooja: {{ ctx.cleaners[customer.regular_cleaner_id].name }}
+      {% if customer.regular_cleaner_id in ctx.absent_ids %}(poissa){% endif %}</p>
+  {% endif %}
+  {% for w in warnings %}<p class="flash warning">{{ w }}</p>{% endfor %}
+</section>
+
+{% if not needs_action %}
+  <section class="card"><p>Tällä käynnillä on jo siivooja, eikä se vaadi toimenpiteitä.</p></section>
+{% elif suggestions %}
+  <section class="card">
+    <h2>Ehdotetut siivoojat</h2>
+    <p class="hint">Järjestelmä ehdottaa, työnjohtaja päättää.</p>
+    <ol class="suggestions">
+    {% for s in suggestions %}
+      <li>
+        <div class="head">
+          <strong>{{ s.cleaner.name }}</strong> <span class="points">{{ s.points }} p</span>
+          <form method="post" action="{{ url_for('assign_visit', visit_id=visit.id) }}">
+            <input type="hidden" name="cleaner_id" value="{{ s.cleaner.id }}">
+            <button type="submit">Valitse</button>
+          </form>
+        </div>
+        <ul class="reasons">
+          {% for points, text in s.reasons %}<li>{{ text }} <span class="muted">(+{{ points }})</span></li>{% endfor %}
+        </ul>
+      </li>
+    {% endfor %}
+    </ol>
+  </section>
+{% else %}
+  <section class="card attention">
+    <h2>Ei sopivaa sijaista</h2>
+    <p>Kukaan vapaa siivooja ei täytä käynnin vaatimuksia. Valitse jatkotoimenpide:</p>
+    <div class="row">
+      <form method="post" action="{{ url_for('resolve_visit', visit_id=visit.id) }}">
+        <input type="hidden" name="action" value="rescheduled"><button type="submit">Siirrä toiseen päivään</button>
+      </form>
+      <form method="post" action="{{ url_for('resolve_visit', visit_id=visit.id) }}">
+        <input type="hidden" name="action" value="call_customer"><button type="submit" class="secondary">Soita asiakkaalle</button>
+      </form>
+    </div>
+  </section>
+{% endif %}
+
+{% if needs_action and exclusions %}
+<section class="card">
+  <h2>Miksi ei muita?</h2>
+  <ul class="exclusions">
+  {% for e in exclusions %}
+    <li><strong>{{ e.cleaner.name }}</strong>: {{ e.reasons|join("; ") }}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
