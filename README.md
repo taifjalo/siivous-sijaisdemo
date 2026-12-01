@@ -85,6 +85,8 @@ uusimman koodin GitHubista ja käynnistää sovelluksen uudelleen.
 
 Poissaoloilmoitus voisi tulla tekstiviestinä tai puheena samaan rajapintaan, jos työpaikan käytäntö sen sallii. Ihminen vahvistaisi aina koneen tulkinnan. **Jos työnantaja edellyttää, että työntekijä ilmoittaa poissaolosta itse soittamalla**, työnjohtaja kirjaa poissaolon kuten demossa. Puhetta en ottanut mukaan, koska omassa kurssiarvioinnissani (Whisper, viisi omaa nauhoitetta) suomen sanavirheprosentti oli malleilla 25–63 %. Se ei vielä riitä nimien ja aikojen tunnistamiseen.
 
+Samoja sääntöjä voisi käyttää myös uusiin tilauksiin: kun asiakas varaa itse ajan, järjestelmä tarjoaisi käynnin ensin siivoojille, joiden päivään se sopii ja joiden edellinen käynti on lähellä (demo laskee nämä jo). Jos kukaan ei hyväksy tietyssä ajassa, tilaus siirtyy työnjohtajalle. Toteutus pitäisi sovittaa työsopimuksiin ja yrityksen nykyiseen tapaan jakaa työt.
+
 ## Tekoälyn käyttö
 
 Käytin tekoälytyökalua ohjelmoinnin tukena, ja se kirjoitti suuren osan koodista ja testeistä ohjeideni pohjalta. Itse rajasin ongelman, määrittelin työnkulun, suunnittelin tietomallin ja säännöt (ehdottomat säännöt ja pisteytys) sekä tein tekniset valinnat. Arvioin ja testasin tuotetun ratkaisun: kävin koodin läpi, kokeilin työnkulut selaimessa sekä tunnistin puutteita ja ohjasin niiden korjaamisen. Automaattiset testit tarkistavat säännöt jokaisen muutoksen yhteydessä.
