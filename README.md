@@ -87,7 +87,4 @@ Poissaoloilmoitus voisi tulla tekstiviestinä tai puheena samaan rajapintaan, jo
 
 ## Tekoälyn käyttö
 
-Käytin tekoälytyökalua ohjelmoinnin tukena, ja se kirjoitti suuren osan koodista ja
-testeistä ohjeideni pohjalta. Itse rajasin ongelman, määrittelin työnkulun ja tein tekniset valinnat.
-Arvioin ja testasin tuotetun ratkaisun: kävin koodin läpi, kokeilin työnkulut selaimessa sekä tunnistin
-puutteita ja ohjasin niiden korjaamisen. Automaattiset testit tarkistavat säännöt jokaisen muutoksen yhteydessä.
+Käytin tekoälytyökalua ohjelmoinnin tukena, ja se kirjoitti suuren osan koodista ja testeistä ohjeideni pohjalta. Itse rajasin ongelman, määrittelin työnkulun, suunnittelin tietomallin ja säännöt (ehdottomat säännöt ja pisteytys) sekä tein tekniset valinnat. Arvioin ja testasin tuotetun ratkaisun: kävin koodin läpi, kokeilin työnkulut selaimessa sekä tunnistin puutteita ja ohjasin niiden korjaamisen. Automaattiset testit tarkistavat säännöt jokaisen muutoksen yhteydessä.
