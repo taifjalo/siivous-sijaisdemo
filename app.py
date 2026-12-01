@@ -163,4 +163,4 @@ def create_app(db_path=None):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()
