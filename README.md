@@ -37,7 +37,7 @@ matka-aikoineen, päivän enimmäistyöaika, lemmikit, asiakkaan toiveet ja avai
   VARCHAR-tyypiksi ja päivämäärät DATE- ja TIME-tyypeiksi).
 - **Demopäivä** lasketaan aina kuluvasta päivästä (viikonloppuna seuraava maanantai), joten demossa on
   aina käyntejä.
-  Tietomalli, toimintakaavio ja käyttöönottokaavio: [docs/diagrams-images](docs/diagrams-images.md) tai [docs/kaaviot.md](docs/kaaviot.md).
+  Tietomalli, toimintakaavio ja käyttöönottokaavio: [docs/diagrams-images](docs/diagrams-images/) tai [docs/kaaviot.md](docs/kaaviot.md).
 
 ## Testaus
 
