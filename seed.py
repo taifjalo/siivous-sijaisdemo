@@ -58,7 +58,7 @@ def _visits(day: date):
     today = [
         (1, 1, d, "08:00", 180, "home_cleaning", "planned"),
         (2, 1, d, "12:00", 150, "home_cleaning", "planned"),
-        (3, 1, d, "15:00", 120, "window_cleaning", "planned"),
+        (3, 1, d, "15:00", 105, "window_cleaning", "planned"),  # Sara's day: 7 h 52 min with travel
         (4, 2, d, "13:00", 150, "home_cleaning", "planned"),
         (5, None, d, "10:00", 180, "move_out_cleaning", "planned"),  # new customer, not assigned
         (6, 3, d, "08:00", 210, "home_cleaning", "planned"),
@@ -70,7 +70,7 @@ def _visits(day: date):
         for w in (1, 2, 3)
     ]
     history.append((2, 6, (day - timedelta(weeks=2)).isoformat(), "12:00", 150, "home_cleaning", "done"))
-    history.append((3, 1, (day - timedelta(weeks=4)).isoformat(), "15:00", 120, "window_cleaning", "done"))
+    history.append((3, 1, (day - timedelta(weeks=4)).isoformat(), "15:00", 105, "window_cleaning", "done"))
     return today + history
 
 

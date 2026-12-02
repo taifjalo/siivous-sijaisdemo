@@ -9,6 +9,7 @@
     <li>Avaa jokin Saran käynneistä ja valitse sijainen ehdotuksista tai lähetä tarjous siivoojille.</li>
     <li>Vastaa tarjoukseen siivoojan näkymässä (siivoojan nimi alla).</li>
     <li>Jaa myös uuden asiakkaan käynti, jolla ei vielä ole siivoojaa.</li>
+    <li>Katso lopuksi <a href="{{ url_for('report_page') }}">raportti</a>: mitä poissaolo muutti ja kenelle lisätyötä tarjottiin.</li>
   </ol>
 </section>
 
@@ -54,25 +55,71 @@
 
 <section class="card">
   <h2>Siivoojien päivä</h2>
-  <p class="hint">Siivoojan nimestä aukeaa hänen oma näkymänsä (demo), jossa hän vastaa tarjouksiin.</p>
-  <div class="grid">
-  {% for c, visits in schedules %}
-    <article class="cleaner {% if c.id in ctx.absent_ids %}absent{% endif %}">
-      <h3><a href="{{ url_for('cleaner_page', cleaner_id=c.id) }}">{{ c.name }}</a> {% if c.id in ctx.absent_ids %}<span class="badge">Poissa</span>{% endif %}</h3>
-      <p class="meta">{{ c.area }} · {% for s in c.skills|sort %}{{ SERVICE[s] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-      <p class="meta">Kielet: {% for l in c.languages|sort %}{{ LANGUAGE[l] }}{% if not loop.last %}, {% endif %}{% endfor %}
-        {% if c.no_pet_homes %}· ei lemmikkikoteja{% endif %}</p>
-      <ul class="visits compact">
-      {% for v in visits %}
-        {% set cu = ctx.customers[v.customer_id] %}
-        <li><span class="time">{{ to_hhmm(v.start) }}–{{ to_hhmm(v.end) }}</span> {{ cu.name }}, {{ cu.area }}</li>
-      {% else %}
-        <li class="muted">Ei käyntejä</li>
-      {% endfor %}
-      </ul>
-    </article>
-  {% endfor %}
+  <p class="legend">
+    <span><span class="key needs"></span> vaatii toimenpiteitä (avaa klikkaamalla)</span>
+    <span><span class="key changed"></span> uusi siivooja tänään</span>
+    <span><span class="key normal"></span> suunniteltu</span>
+    <span><span class="key moved"></span> siirretty tai asiakkaalle soitetaan</span>
+  </p>
+  <div class="timeline">
+    <div class="tl-row tl-axis" aria-hidden="true">
+      <span class="tl-name"></span>
+      <div class="tl-bar">{% for hour, left in hours %}<span class="tl-hour" style="left: {{ left }}%">{{ hour }}</span>{% endfor %}</div>
+      <span class="tl-sum">Työaika</span>
+    </div>
+    {% for row in timeline %}
+    <div class="tl-row {% if row.absent %}absent{% endif %}">
+      <span class="tl-name">
+        {% if row.cleaner %}<a href="{{ url_for('cleaner_page', cleaner_id=row.cleaner.id) }}">{{ row.cleaner.name }}</a>
+        {% else %}Jakamatta{% endif %}
+      </span>
+      <div class="tl-bar">
+        {% for hour, left in hours %}<span class="tl-line" style="left: {{ left }}%"></span>{% endfor %}
+        {% for b in row.blocks %}
+          {% set cu = ctx.customers[b.visit.customer_id] %}
+          {% set label = to_hhmm(b.visit.start) ~ "–" ~ to_hhmm(b.visit.end) ~ " " ~ cu.name ~ ", " ~ cu.area ~ " · " ~ SERVICE[b.visit.service] %}
+          {% if b.kind == "needs" %}
+            <a class="tl-visit needs" style="left: {{ b.left }}%; width: {{ b.width }}%" title="{{ label }}"
+               href="{{ url_for('visit_page', visit_id=b.visit.id) }}">{{ cu.name }}</a>
+          {% elif b.kind == "moved" %}
+            {% set note = "siirretty" if b.visit.status == "rescheduled" else "soitetaan" %}
+            <span class="tl-visit moved" style="left: {{ b.left }}%; width: {{ b.width }}%" title="{{ label }} ({{ note }})">{{ cu.name }} · {{ note }}</span>
+          {% else %}
+            <span class="tl-visit {{ b.kind }}" style="left: {{ b.left }}%; width: {{ b.width }}%" title="{{ label }}">{{ cu.name }}</span>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <span class="tl-sum">
+        {% if row.absent %}<span class="badge">Poissa</span>
+        {% elif row.cleaner %}{{ format_duration(row.worked) if row.worked else "–" }} / {{ format_duration(row.cleaner.max_minutes_per_day) }}{% endif %}
+      </span>
+    </div>
+    {% endfor %}
   </div>
+  <p class="hint">Työaikaan lasketaan käyntien kestot ja siirtymät käyntien välillä. Siivoojan nimestä aukeaa
+    hänen oma näkymänsä (demo), jossa hän vastaa tarjouksiin.</p>
+
+  <details>
+    <summary>Siivoojien tiedot ja käynnit listana</summary>
+    <div class="grid">
+    {% for c, visits in schedules %}
+      <article class="cleaner {% if c.id in ctx.absent_ids %}absent{% endif %}">
+        <h3><a href="{{ url_for('cleaner_page', cleaner_id=c.id) }}">{{ c.name }}</a> {% if c.id in ctx.absent_ids %}<span class="badge">Poissa</span>{% endif %}</h3>
+        <p class="meta">{{ c.area }} · {% for s in c.skills|sort %}{{ SERVICE[s] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        <p class="meta">Kielet: {% for l in c.languages|sort %}{{ LANGUAGE[l] }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {% if c.no_pet_homes %}· ei lemmikkikoteja{% endif %}</p>
+        <ul class="visits compact">
+        {% for v in visits %}
+          {% set cu = ctx.customers[v.customer_id] %}
+          <li><span class="time">{{ to_hhmm(v.start) }}–{{ to_hhmm(v.end) }}</span> {{ cu.name }}, {{ cu.area }}</li>
+        {% else %}
+          <li class="muted">Ei käyntejä</li>
+        {% endfor %}
+        </ul>
+      </article>
+    {% endfor %}
+    </div>
+  </details>
 </section>
 
 <section class="card">

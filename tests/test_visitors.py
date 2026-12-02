@@ -102,7 +102,8 @@ def test_old_changes_in_shared_day_are_cleared(app):
     client = app.test_client()
     client.get("/")
     con = db.connect(app.config["DB_PATH"])  # a change saved before visitors had own copies
-    con.execute("INSERT INTO absences (cleaner_id, start_date, end_date) VALUES (1, '2026-11-30', '2026-11-30')")
+    con.execute("INSERT INTO absences (cleaner_id, start_date, end_date, created_at) "
+                "VALUES (1, '2026-11-30', '2026-11-30', '2026-11-30 07:00')")
     con.commit()
     con.close()
     assert needing_action(client) == "1"

@@ -83,6 +83,7 @@ CREATE TABLE absences (
     cleaner_id INTEGER NOT NULL REFERENCES cleaners(id),
     start_date TEXT    NOT NULL,
     end_date   TEXT    NOT NULL,
+    created_at TEXT    NOT NULL,                      -- 'YYYY-MM-DD HH:MM', when it was registered
     CHECK (end_date >= start_date)
 );
 

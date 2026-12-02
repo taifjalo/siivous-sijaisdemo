@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Päivän raportti{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('index') }}">← Työnjohdon päivänäkymä</a></p>
+
+<section class="card">
+  <h1>Päivän raportti · {{ day.strftime("%d.%m.%Y") }}</h1>
+  <p class="hint">Raportti kootaan päätöslokista ja tarjouksista. Sitä ei tarvitse kirjoittaa käsin.</p>
+  <div class="stats">
+    <div class="stat"><span class="num">{{ report.visits }}</span> käyntiä tänään</div>
+    <div class="stat {% if report.still_open %}warn{% endif %}"><span class="num">{{ report.still_open }}</span> vaatii yhä toimenpiteitä</div>
+    <div class="stat">
+      <span class="num">{% if report.handling_minutes is none %}–{% elif report.handling_minutes == 0 %}&lt; 1 min{% else %}{{ report.handling_minutes }} min{% endif %}</span>
+      poissaolon kirjauksesta siihen, että poissaolevan käynnit oli hoidettu
+    </div>
+  </div>
+  {% if report.handling_minutes is none %}
+    <p class="hint">{% if report.absent_open %}Poissaolevan siivoojan käyntejä on vielä hoitamatta ({{ report.absent_open }}).
+      {% else %}Aika näkyy, kun poissaolo on kirjattu ja sen käynnit hoidettu.{% endif %}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Mitä käynneille päätettiin</h2>
+  <table>
+    <tbody>
+    {% for label, count in report.outcomes %}
+      <tr><td>{{ label }}</td><td class="n">{{ count }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Lisätyön jakautuminen</h2>
+  <p class="hint">Kenelle lisäkäyntejä on tänään tarjottu ja kuka otti ne. Näin voi seurata, jakautuuko lisätyö
+    tasapuolisesti.</p>
+  {% if report.extra_work %}
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Siivooja</th><th class="n">Tarjottu</th><th class="n">Otti</th><th class="n">Ei voi</th>
+        <th class="n">Ei vastannut</th><th class="n">Valittu suoraan</th><th class="n">Lisäkäynnit</th></tr>
+    </thead>
+    <tbody>
+    {% for r in report.extra_work %}
+      <tr><td>{{ r.name }}</td><td class="n">{{ r.offered }}</td><td class="n">{{ r.accepted }}</td>
+        <td class="n">{{ r.declined }}</td><td class="n">{{ r.expired }}</td><td class="n">{{ r.chosen }}</td>
+        <td class="n">{{ format_duration(r.minutes) if r.minutes else "–" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p class="muted">Lisäkäyntejä ei ole vielä tarjottu eikä jaettu.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Vienti</h2>
+  <p>Päivän päätökset CSV-tiedostona esimerkiksi palkanlaskentaan tai Exceliin.</p>
+  <a class="button" href="{{ url_for('report_csv') }}">Lataa CSV</a>
+  <p class="hint">Sarakkeet erotetaan puolipisteellä, joten Excel avaa tiedoston suomalaisilla asetuksilla oikein.</p>
+</section>
+{% endblock %}

@@ -148,7 +148,7 @@ def test_key_warning_when_someone_else_than_key_holder_is_chosen():
 
 def test_absence_does_not_store_a_reason(con):
     columns = {row["name"] for row in con.execute("PRAGMA table_info(absences)")}
-    assert columns == {"id", "cleaner_id", "start_date", "end_date"}
+    assert columns == {"id", "cleaner_id", "start_date", "end_date", "created_at"}  # period only, no reason
 
 
 def test_weekend_moves_demo_day_to_monday():

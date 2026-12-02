@@ -1,7 +1,7 @@
 # Suunnittelukaaviot
 
 **Tietomalli (ER).** Kymmenen taulua ja niiden suhteet. Käynnillä on aina asiakas, mutta siivooja voi puuttua
-(jakamaton käynti). Poissaolotaulussa on vain aikaväli, ei syytä. Tarjoustaulussa ei ole syykenttää
+(jakamaton käynti). Poissaolotaulussa on vain aikaväli ja kirjausaika (raportin mittaria varten), ei syytä. Tarjoustaulussa ei ole syykenttää
 kieltäytymiselle.
 
 ```mermaid
@@ -61,7 +61,8 @@ erDiagram
         int id PK
         int cleaner_id FK
         text start_date
-        text end_date "ei syykenttää"
+        text end_date
+        text created_at "kirjausaika, ei syykenttää"
     }
     DECISION_LOG {
         int id PK
@@ -88,8 +89,8 @@ erDiagram
     }
 ```
 
-**Toimintakaavio: sairausaamu.** Poissaolon kirjauksesta asiakkaan viestiluonnokseen, mukana haarat
-"tarjous siivoojille" ja "ei sopivaa sijaista".
+**Toimintakaavio: sairausaamu.** Poissaolon kirjauksesta asiakkaan viestiluonnokseen ja päivän raporttiin,
+mukana haarat "tarjous siivoojille" ja "ei sopivaa sijaista".
 
 ```mermaid
 flowchart TD
@@ -120,7 +121,8 @@ flowchart TD
     msg --> more{"Käyntejä vielä<br>listalla?"}
     log2 --> more
     more -- "Kyllä" --> open
-    more -- "Ei" --> stop(["Valmis"])
+    more -- "Ei" --> report["Raportti lokista ja tarjouksista<br>(hoitoaika, lisätyön jakautuminen, CSV)"]
+    report --> stop(["Valmis"])
 ```
 
 **Käyttöönottokaavio.** Missä mikin osa ajetaan ja miten koodi kulkee GitHubista demoon.
@@ -141,6 +143,7 @@ flowchart LR
         flask["Flask-sovellus<br>app.py"]
         logic["Säännöt<br>matching.py"]
         offers["Tarjouskierrokset<br>offering.py"]
+        views["Aikajana ja raportti<br>timeline.py, reporting.py"]
         repo["Tietokantakerros<br>repository.py"]
         sqlite[("demo.sqlite3<br>yhteinen demopäivä")]
         visitors[("visitor_dbs/<br>kävijöiden omat kopiot")]
@@ -148,6 +151,8 @@ flowchart LR
         web -- "WSGI" --> flask
         flask --> logic
         flask --> offers
+        flask --> views
+        views --> logic
         offers --> logic
         offers --> repo
         flask --> repo

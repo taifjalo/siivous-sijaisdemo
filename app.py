@@ -1,4 +1,4 @@
-"""Flask web app: day view, absence registration and substitute selection."""
+"""Flask web app: day view, absence registration, substitute selection and the day report."""
 import os
 import re
 import secrets
@@ -6,11 +6,13 @@ import time
 from datetime import date
 from pathlib import Path
 
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import Flask, Response, abort, flash, redirect, render_template, request, session, url_for
 
 import db
 import offering
+import reporting
 import repository as repo
+import timeline
 from matching import hard_rule_violations, suggest, warnings_for
 from messages import confirmation_message, no_substitute_message, offer_message, substitute_message
 from models import (
@@ -114,11 +116,14 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
         try:
             offering.expire_due(con)
             ctx = repo.load_day(con, day)
+            needing_action = repo.visits_needing_action(ctx)
+            changed = reporting.changed_visit_ids(repo.decisions_for_day(con, day))
             schedules = [(c, ctx.schedule_of(c.id)) for c in ctx.cleaners.values()]
             return render_template(
                 "index.html", day=date.fromisoformat(day), ctx=ctx, schedules=schedules,
-                needing_action=repo.visits_needing_action(ctx), log=repo.decision_log(con),
+                needing_action=needing_action, log=repo.decision_log(con),
                 offers=repo.offers_for_day(con, day),
+                timeline=timeline.rows(ctx, needing_action, changed), hours=timeline.hour_marks(),
             )
         finally:
             con.close()
@@ -319,6 +324,33 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
         finally:
             con.close()
         return redirect(url_for("cleaner_page", cleaner_id=offer.cleaner_id))
+
+    @app.get("/report")
+    def report_page():
+        day = current_day()
+        con = open_db()
+        try:
+            offering.expire_due(con)
+            ctx = repo.load_day(con, day)
+            report = reporting.build(ctx, repo.decisions_for_day(con, day), repo.offers_for_day(con, day),
+                                     repo.absence_times(con, day), repo.visits_needing_action(ctx))
+            return render_template("report.html", day=date.fromisoformat(day), report=report)
+        finally:
+            con.close()
+
+    @app.get("/report.csv")
+    def report_csv():
+        """The day's decisions for a spreadsheet or payroll. Contains customer names, so in
+        production only logged-in supervisors could download it."""
+        day = current_day()
+        con = open_db()
+        try:
+            offering.expire_due(con)
+            body = reporting.decisions_csv(repo.decisions_for_day(con, day))
+        finally:
+            con.close()
+        return Response(body, mimetype="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="sijaisjako-{day}.csv"'})
 
     @app.post("/reset")
     def reset():

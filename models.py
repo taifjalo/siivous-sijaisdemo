@@ -15,6 +15,14 @@ OFFER_STATUS_LABELS = {
     "expired": "ei vastannut ajoissa",
     "cancelled": "peruttu",
 }
+ACTION_LABELS = {
+    "assigned": "Uusi tilaus jaettu",
+    "substitute_chosen": "Työnjohtaja valitsi sijaisen",
+    "offer_accepted": "Siivooja otti tarjouksen",
+    "offered": "Tarjous lähetetty",
+    "rescheduled": "Siirretään toiseen päivään",
+    "call_customer": "Asiakkaalle soitetaan",
+}
 ACCESS_LABELS = {
     "door_code": "ovikoodi",
     "key_at_office": "avain toimistolla",

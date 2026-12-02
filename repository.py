@@ -59,9 +59,13 @@ def visits_needing_action(ctx: DayContext) -> list:
             if v.status == "planned" and (v.cleaner_id is None or v.cleaner_id in ctx.absent_ids)]
 
 
+def _now() -> str:
+    return datetime.now(TIMEZONE).strftime("%Y-%m-%d %H:%M")
+
+
 def register_absence(con, cleaner_id: int, start_date: str, end_date: str) -> None:
-    con.execute("INSERT INTO absences (cleaner_id, start_date, end_date) VALUES (?, ?, ?)",
-                (cleaner_id, start_date, end_date))
+    con.execute("INSERT INTO absences (cleaner_id, start_date, end_date, created_at) VALUES (?, ?, ?, ?)",
+                (cleaner_id, start_date, end_date, _now()))
     con.commit()
 
 
@@ -69,7 +73,7 @@ def _log(con, visit: Visit, new_cleaner_id, action: str, reason: str) -> None:
     con.execute(
         "INSERT INTO decision_log (created_at, visit_id, old_cleaner_id, new_cleaner_id, action, reason) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (datetime.now(TIMEZONE).strftime("%Y-%m-%d %H:%M"), visit.id, visit.cleaner_id,
+        (_now(), visit.id, visit.cleaner_id,
          new_cleaner_id, action, reason),
     )
 
@@ -129,6 +133,26 @@ def decision_log(con, limit: int = 20) -> list:
         "LEFT JOIN cleaners old ON old.id = d.old_cleaner_id "
         "LEFT JOIN cleaners new ON new.id = d.new_cleaner_id "
         "ORDER BY d.id DESC LIMIT ?", (limit,)).fetchall()
+
+
+def decisions_for_day(con, day: str) -> list:
+    """Every logged decision about the day's visits, oldest first, for the report and the CSV export."""
+    return con.execute(
+        "SELECT d.created_at, d.action, d.reason, d.visit_id, d.old_cleaner_id, d.new_cleaner_id, "
+        "c.name AS customer, c.area, v.start_time, v.duration_min, v.service, "
+        "old.name AS old_cleaner, new.name AS new_cleaner "
+        "FROM decision_log d "
+        "JOIN visits v ON v.id = d.visit_id JOIN customers c ON c.id = v.customer_id "
+        "LEFT JOIN cleaners old ON old.id = d.old_cleaner_id "
+        "LEFT JOIN cleaners new ON new.id = d.new_cleaner_id "
+        "WHERE v.date = ? ORDER BY d.id", (day,)).fetchall()
+
+
+def absence_times(con, day: str) -> list:
+    """When the absences covering the day were registered ('YYYY-MM-DD HH:MM'), oldest first."""
+    return [r["created_at"] for r in con.execute(
+        "SELECT created_at FROM absences WHERE start_date <= ? AND end_date >= ? ORDER BY created_at",
+        (day, day))]
 
 
 # --- Offers -------------------------------------------------------------------------------------

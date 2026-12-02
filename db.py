@@ -10,7 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_PATH = BASE_DIR / "demo.sqlite3"
 TIMEZONE = ZoneInfo("Europe/Helsinki")
 # Raise when schema.sql changes: older demo databases are then rebuilt automatically.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def today():
