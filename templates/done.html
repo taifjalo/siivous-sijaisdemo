@@ -3,12 +3,14 @@
 {% block content %}
 <section class="card">
   <p class="flash ok">Päätös tallennettu päätöslokiin.</p>
+  {% if note %}<p class="hint">{{ note }}</p>{% endif %}
   <h1>{{ title }}</h1>
   <p class="meta">{{ customer.name }} · {{ to_hhmm(visit.start) }}–{{ to_hhmm(visit.end) }} · {{ SERVICE[visit.service] }}</p>
   {% for w in warnings %}<p class="flash warning">{{ w }}</p>{% endfor %}
   <h2>Viestiluonnos asiakkaalle</h2>
   <textarea rows="6" readonly>{{ message }}</textarea>
   <p class="hint">Demo ei lähetä viestejä. Luonnoksessa ei mainita poissaolon syytä.</p>
-  <p><a class="button" href="{{ url_for('index') }}">Takaisin päivänäkymään</a></p>
+  <p><a class="button" href="{{ url_for('index') }}">Takaisin päivänäkymään</a>
+    {% if cleaner %}<a href="{{ url_for('cleaner_page', cleaner_id=cleaner.id) }}">Siivoojan näkymä</a>{% endif %}</p>
 </section>
 {% endblock %}

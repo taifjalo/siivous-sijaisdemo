@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Siivoojan näkymä{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('index') }}">← Työnjohdon päivänäkymä</a></p>
+
+<section class="card">
+  <h1>Hei, {{ cleaner.name }}</h1>
+  <p class="hint">Demo: näin siivooja näkisi tarjoukset puhelimessaan. Oikeassa käytössä hän kirjautuisi sisään
+    ja saisi ilmoituksen.</p>
+  {% if cleaner.id in ctx.absent_ids %}<p class="flash warning">Olet merkitty poissaolevaksi tälle päivälle.</p>{% endif %}
+  <h2>Käyntitarjoukset ({{ offers|length }})</h2>
+  {% for o, v in offers %}
+    {% set cu = ctx.customers[v.customer_id] %}
+    <article class="offer">
+      <p><span class="time">{{ to_hhmm(v.start) }}–{{ to_hhmm(v.end) }}</span> · {{ cu.area }}</p>
+      <p class="meta">{{ SERVICE[v.service] }} · {{ format_duration(v.duration_min) }} · {{ PETS[cu.pets] }}</p>
+      <p class="meta">Vastaa klo {{ answer_time(o) }} mennessä.</p>
+      <div class="row">
+        <form method="post" action="{{ url_for('accept_offer', offer_id=o.id) }}">
+          <button type="submit">Otan käynnin</button>
+        </form>
+        <form method="post" action="{{ url_for('decline_offer', offer_id=o.id) }}">
+          <button type="submit" class="secondary">Ei käy</button>
+        </form>
+      </div>
+    </article>
+  {% else %}
+    <p class="muted">Ei avoimia tarjouksia.</p>
+  {% endfor %}
+  <p class="hint">Asiakkaan nimi ja kulkutiedot näkyvät vasta, kun otat käynnin. Kieltäytymisen syytä ei kysytä.</p>
+</section>
+
+<section class="card">
+  <h2>Omat käynnit tänään</h2>
+  <ul class="visits compact">
+  {% for v in schedule %}
+    {% set cu = ctx.customers[v.customer_id] %}
+    <li><span class="time">{{ to_hhmm(v.start) }}–{{ to_hhmm(v.end) }}</span> {{ cu.name }}, {{ cu.area }} · {{ ACCESS[cu.access] }}</li>
+  {% else %}
+    <li class="muted">Ei käyntejä</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -14,12 +14,73 @@
   {% for w in warnings %}<p class="flash warning">{{ w }}</p>{% endfor %}
 </section>
 
+{% macro offer_list() %}
+  <ul class="offers">
+  {% for o in offers %}
+    <li><strong>{{ ctx.cleaners[o.cleaner_id].name }}</strong> · kierros {{ o.round }} · {{ OFFER_STATUS[o.status] }}
+      {% if o.status == "open" %}(klo {{ answer_time(o) }} asti) ·
+        <a href="{{ url_for('cleaner_page', cleaner_id=o.cleaner_id) }}">Avaa siivoojan näkymä</a>{% endif %}</li>
+  {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% macro resolve_buttons() %}
+  <div class="row">
+    <form method="post" action="{{ url_for('resolve_visit', visit_id=visit.id) }}">
+      <input type="hidden" name="action" value="rescheduled"><button type="submit">Siirrä toiseen päivään</button>
+    </form>
+    <form method="post" action="{{ url_for('resolve_visit', visit_id=visit.id) }}">
+      <input type="hidden" name="action" value="call_customer"><button type="submit" class="secondary">Soita asiakkaalle</button>
+    </form>
+  </div>
+{% endmacro %}
+
 {% if not needs_action %}
-  <section class="card"><p>Tämä käynti ei vaadi toimenpiteitä.</p></section>
-{% elif suggestions %}
+  <section class="card"><p>Tämä käynti ei vaadi toimenpiteitä.</p>
+    {% if offers %}<h2>Tarjoukset</h2>{{ offer_list() }}{% endif %}
+  </section>
+{% elif suggestions or offers %}
+  {% if open_offers %}
+    <section class="card">
+      <h2>Tarjous odottaa vastausta</h2>
+      {{ offer_list() }}
+      <p class="hint">Siivoojalle lähtevä ilmoitus (luonnos, demo ei lähetä):</p>
+      <textarea rows="4" readonly>{{ offer_text }}</textarea>
+      <p class="hint">Ensimmäinen hyväksyjä saa käynnin. Jos sovit siivoojan kanssa puhelimessa, voit myös valita
+        hänet suoraan alta, jolloin avoimet tarjoukset perutaan.</p>
+    </section>
+    <section class="card demo">
+      <form method="post" action="{{ url_for('end_answer_time', visit_id=visit.id) }}">
+        <button type="submit" class="secondary">Demo: päätä vastausaika nyt</button>
+      </form>
+      <p class="hint">Näet heti, mitä tapahtuu, kun kukaan ei vastaa ajoissa.</p>
+    </section>
+  {% elif offers %}
+    <section class="card attention">
+      <h2>Kukaan ei ottanut käyntiä</h2>
+      {{ offer_list() }}
+      <p>Soita sopivalle siivoojalle ja valitse hänet alta, tai valitse jatkotoimenpide:</p>
+      {{ resolve_buttons() }}
+    </section>
+  {% elif can_offer %}
+    <section class="card">
+      <h2>Tarjoa siivoojille</h2>
+      {% set nexts = suggestions[1:1 + second_round_size] %}
+      <p><strong>{{ suggestions[0].cleaner.name }}</strong> saa tarjouksen ensin ({{ response_minutes }} min vastausaika).
+        {% if nexts %}Jos hän ei ota käyntiä, tarjous menee
+        {% if nexts|length == 1 %}seuraavalle sopivalle ({{ nexts[0].cleaner.name }}){% else %}kahdelle seuraavalle
+        sopivalle ({{ nexts|map(attribute="cleaner.name")|join(" ja ") }}){% endif %}, ja ensimmäinen hyväksyjä saa
+        käynnin.{% endif %} Jos kukaan ei ota, käynti palaa sinulle.</p>
+      <form method="post" action="{{ url_for('offer_visit', visit_id=visit.id) }}">
+        <button type="submit">Lähetä tarjous</button>
+      </form>
+      <p class="hint">Siivooja päättää itse, ottaako lisäkäynnin. Tarjouksessa ei näy asiakkaan nimeä eikä kulkutietoja.</p>
+    </section>
+  {% endif %}
+  {% if suggestions %}
   <section class="card">
     <h2>Ehdotetut siivoojat</h2>
-    <p class="hint">Järjestelmä ehdottaa, työnjohtaja päättää.</p>
+    <p class="hint">Järjestelmä ehdottaa, työnjohtaja päättää. Valitse suoraan, jos olet jo sopinut asiasta siivoojan kanssa.</p>
     <ol class="suggestions">
     {% for s in suggestions %}
       <li>
@@ -37,18 +98,12 @@
     {% endfor %}
     </ol>
   </section>
+  {% endif %}
 {% else %}
   <section class="card attention">
     <h2>Ei sopivaa sijaista</h2>
     <p>Kukaan vapaa siivooja ei täytä käynnin vaatimuksia. Valitse jatkotoimenpide:</p>
-    <div class="row">
-      <form method="post" action="{{ url_for('resolve_visit', visit_id=visit.id) }}">
-        <input type="hidden" name="action" value="rescheduled"><button type="submit">Siirrä toiseen päivään</button>
-      </form>
-      <form method="post" action="{{ url_for('resolve_visit', visit_id=visit.id) }}">
-        <input type="hidden" name="action" value="call_customer"><button type="submit" class="secondary">Soita asiakkaalle</button>
-      </form>
-    </div>
+    {{ resolve_buttons() }}
   </section>
 {% endif %}
 

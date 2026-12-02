@@ -6,7 +6,8 @@
   <p>Kokeile näin:</p>
   <ol>
     <li>Kirjaa <strong>Sara K.</strong> poissaolevaksi tälle päivälle.</li>
-    <li>Avaa jokin Saran käynneistä ja valitse sijainen ehdotuksista.</li>
+    <li>Avaa jokin Saran käynneistä ja valitse sijainen ehdotuksista tai lähetä tarjous siivoojille.</li>
+    <li>Vastaa tarjoukseen siivoojan näkymässä (siivoojan nimi alla).</li>
     <li>Jaa myös uuden asiakkaan käynti, jolla ei vielä ole siivoojaa.</li>
   </ol>
 </section>
@@ -39,6 +40,9 @@
         <span class="time">{{ to_hhmm(v.start) }}–{{ to_hhmm(v.end) }}</span>
         <span>{{ cu.name }}, {{ cu.area }} · {{ SERVICE[v.service] }}</span>
         <span class="badge">{% if v.cleaner_id is none %}Uusi tilaus · ei siivoojaa{% else %}Poissa: {{ ctx.cleaners[v.cleaner_id].name }}{% endif %}</span>
+        {% set vo = offers.get(v.id, []) %}
+        {% if vo|selectattr("status", "equalto", "open")|list %}<span class="badge info">Tarjous odottaa vastausta</span>
+        {% elif vo %}<span class="badge">Kukaan ei ottanut tarjousta</span>{% endif %}
         <a class="button" href="{{ url_for('visit_page', visit_id=v.id) }}">Etsi siivooja</a>
       </li>
     {% endfor %}
@@ -50,10 +54,11 @@
 
 <section class="card">
   <h2>Siivoojien päivä</h2>
+  <p class="hint">Siivoojan nimestä aukeaa hänen oma näkymänsä (demo), jossa hän vastaa tarjouksiin.</p>
   <div class="grid">
   {% for c, visits in schedules %}
     <article class="cleaner {% if c.id in ctx.absent_ids %}absent{% endif %}">
-      <h3>{{ c.name }} {% if c.id in ctx.absent_ids %}<span class="badge">Poissa</span>{% endif %}</h3>
+      <h3><a href="{{ url_for('cleaner_page', cleaner_id=c.id) }}">{{ c.name }}</a> {% if c.id in ctx.absent_ids %}<span class="badge">Poissa</span>{% endif %}</h3>
       <p class="meta">{{ c.area }} · {% for s in c.skills|sort %}{{ SERVICE[s] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
       <p class="meta">Kielet: {% for l in c.languages|sort %}{{ LANGUAGE[l] }}{% if not loop.last %}, {% endif %}{% endfor %}
         {% if c.no_pet_homes %}· ei lemmikkikoteja{% endif %}</p>

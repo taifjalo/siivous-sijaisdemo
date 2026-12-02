@@ -5,7 +5,7 @@ The module has no database or web code, so the rules can be tested in isolation.
 from dataclasses import dataclass
 
 from models import (
-    LANGUAGE_LABELS, SERVICE_LABELS, Cleaner, Customer, Visit,
+    LANGUAGE_LABELS, SERVICE_LABELS, Cleaner, Visit,
     format_duration, to_hhmm,
 )
 
@@ -37,6 +37,18 @@ class DayContext:
              if v.cleaner_id == cleaner_id and v.status == "planned" and v.id != ignore_visit_id),
             key=lambda v: v.start,
         )
+
+
+def work_minutes(visits: list, ctx: DayContext) -> int:
+    """Working time of one cleaner's day: visit durations plus travel between consecutive visits.
+
+    Moving from one customer home to the next during the day counts as working time under the
+    Finnish Working Hours Act (872/2019). The trip from home to the first visit does not.
+    """
+    ordered = sorted(visits, key=lambda v: v.start)
+    areas = [ctx.customers[v.customer_id].area for v in ordered]
+    travel = sum(ctx.travel_minutes(a, b) for a, b in zip(areas, areas[1:]))
+    return sum(v.duration_min for v in ordered) + travel
 
 
 @dataclass
@@ -79,11 +91,11 @@ def hard_rule_violations(visit: Visit, cleaner: Cleaner, ctx: DayContext) -> lis
             other_name = ctx.customers[other.customer_id].name
             reasons.append(f"Ei ehdi: päällekkäin tai liian lähellä käyntiä klo {to_hhmm(other.start)} ({other_name})")
 
-    booked = sum(v.duration_min for v in schedule)
-    if booked + visit.duration_min > cleaner.max_minutes_per_day:
+    total = work_minutes(schedule + [visit], ctx)
+    if total > cleaner.max_minutes_per_day:
         reasons.append(
             f"Ylittäisi päivän enimmäistyöajan "
-            f"({format_duration(booked + visit.duration_min)} / {format_duration(cleaner.max_minutes_per_day)})"
+            f"({format_duration(total)} siirtymineen / {format_duration(cleaner.max_minutes_per_day)})"
         )
     return reasons
 
@@ -114,8 +126,8 @@ def score(visit: Visit, cleaner: Cleaner, ctx: DayContext) -> Suggestion:
     if customer.language != "fi" and customer.language in cleaner.languages:
         reasons.append((LANGUAGE_MATCH, f"Puhuu asiakkaan kieltä ({LANGUAGE_LABELS[customer.language]})"))
 
-    booked = sum(v.duration_min for v in ctx.schedule_of(cleaner.id, ignore_visit_id=visit.id))
-    free_share = (cleaner.max_minutes_per_day - booked) / cleaner.max_minutes_per_day
+    booked = work_minutes(ctx.schedule_of(cleaner.id, ignore_visit_id=visit.id), ctx)
+    free_share = max(0, cleaner.max_minutes_per_day - booked) / cleaner.max_minutes_per_day
     reasons.append((round(LIGHT_DAY_MAX * free_share), f"Päivässä varattuna {format_duration(booked) if booked else '0 h'}"))
 
     return Suggestion(cleaner, sum(p for p, _ in reasons), reasons)
@@ -137,10 +149,16 @@ def suggest(visit: Visit, ctx: DayContext):
     return suggestions, exclusions
 
 
-def warnings_for(visit: Visit, ctx: DayContext) -> list:
+def warnings_for(visit: Visit, ctx: DayContext, chosen: Cleaner | None = None) -> list:
+    """Practical warnings for the visit. `chosen` is the cleaner picked by the supervisor, if any."""
     customer = ctx.customers[visit.customer_id]
     warnings = []
-    if customer.access == "key_with_regular_cleaner" and customer.regular_cleaner_id in ctx.absent_ids:
-        warnings.append("Avain on poissa olevalla vakiosiivoojalla. Sovi avaimen luovutus "
-                        "tai soita asiakkaalle ennen käyntiä.")
+    key_holder_id = customer.regular_cleaner_id
+    if customer.access == "key_with_regular_cleaner" and key_holder_id is not None:
+        if key_holder_id in ctx.absent_ids:
+            warnings.append("Avain on poissa olevalla vakiosiivoojalla. Sovi avaimen luovutus "
+                            "tai soita asiakkaalle ennen käyntiä.")
+        elif chosen is not None and chosen.id != key_holder_id:
+            warnings.append(f"Avain on vakiosiivoojalla ({ctx.cleaners[key_holder_id].name}). "
+                            "Sovi avaimen luovutus ennen käyntiä.")
     return warnings

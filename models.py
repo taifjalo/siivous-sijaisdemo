@@ -8,6 +8,13 @@ SERVICE_LABELS = {
 }
 LANGUAGE_LABELS = {"fi": "suomi", "sv": "ruotsi", "en": "englanti", "ru": "venäjä", "ar": "arabia"}
 PET_LABELS = {"none": "ei lemmikkejä", "cat": "kissa", "dog": "koira", "rabbit": "kani", "other": "muu lemmikki"}
+OFFER_STATUS_LABELS = {
+    "open": "odottaa vastausta",
+    "accepted": "otti käynnin",
+    "declined": "ei voi ottaa",
+    "expired": "ei vastannut ajoissa",
+    "cancelled": "peruttu",
+}
 ACCESS_LABELS = {
     "door_code": "ovikoodi",
     "key_at_office": "avain toimistolla",
@@ -67,3 +74,14 @@ class Visit:
     @property
     def end(self) -> int:
         return self.start + self.duration_min
+
+
+@dataclass(frozen=True)
+class Offer:
+    id: int
+    visit_id: int
+    cleaner_id: int
+    round: int
+    status: str         # open, accepted, declined, expired or cancelled
+    sent_at: str        # 'YYYY-MM-DD HH:MM:SS'
+    expires_at: str

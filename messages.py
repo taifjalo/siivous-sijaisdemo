@@ -1,7 +1,7 @@
-"""Customer message drafts in Finnish. The supervisor sends them; the demo does not send anything."""
+"""Message drafts in Finnish. The demo shows them but does not send anything."""
 from datetime import date
 
-from models import to_hhmm
+from models import PET_LABELS, SERVICE_LABELS, format_duration, to_hhmm
 
 SIGNATURE = "Ystävällisin terveisin, siivouspalvelu"
 
@@ -35,3 +35,12 @@ def substitute_message(visit, cleaner, was_regular: bool, familiar_visits: int) 
 def no_substitute_message(visit) -> str:
     return (f"Hei! Valitettavasti emme pysty hoitamaan käyntiänne {_when(visit)}. "
             f"Otamme teihin yhteyttä ja sovimme uuden ajan. Pahoittelemme muutosta. {SIGNATURE}")
+
+
+def offer_message(visit, customer, answer_by: str) -> str:
+    """Notification to a cleaner about an offered visit. Only what is needed to decide:
+    no customer name or access details before the cleaner has accepted."""
+    end = to_hhmm(visit.end).replace(":", ".")
+    return (f"Uusi käyntitarjous: {_when(visit)}–{end}, {customer.area}, {SERVICE_LABELS[visit.service]} "
+            f"({format_duration(visit.duration_min)}), {PET_LABELS[customer.pets]}. "
+            f"Vastaa sovelluksessa klo {answer_by.replace(':', '.')} mennessä. Voit myös kieltäytyä syytä kertomatta.")

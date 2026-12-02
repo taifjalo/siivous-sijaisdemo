@@ -111,13 +111,39 @@ def test_overlapping_visit_is_rejected():
     assert hard_rule_violations(target, cleaner, ctx)[0].startswith("Ei ehdi")
 
 
-def test_daily_limit_boundary_allows_exact_maximum():
-    cleaner = Cleaner(1, "A", "X", 120, False, frozenset({"home_cleaning"}), frozenset({"fi"}))
+def _limit_context(limit):
+    cleaner = Cleaner(1, "A", "X", limit, False, frozenset({"home_cleaning"}), frozenset({"fi"}))
     customers = {1: Customer(1, "C", "X", "none", "fi", "door_code", None)}
     booked = Visit(1, 1, 1, "2026-11-30", 480, 60, "home_cleaning", "planned")
     target = Visit(2, 1, None, "2026-11-30", 600, 60, "home_cleaning", "planned")
     ctx = DayContext({1: cleaner}, customers, [booked, target], set(), {}, {("X", "X"): 10})
+    return target, cleaner, ctx
+
+
+def test_daily_limit_counts_travel_between_visits():
+    # Two 60 min visits and 10 min travel between them: 130 min of working time.
+    assert hard_rule_violations(*_limit_context(130)) == []
+    assert hard_rule_violations(*_limit_context(129)) == [
+        "Ylittäisi päivän enimmäistyöajan (2 h 10 min siirtymineen / 2 h 9 min)"]
+
+
+def test_trip_from_home_to_first_visit_is_not_working_time():
+    cleaner = Cleaner(1, "A", "Home", 60, False, frozenset({"home_cleaning"}), frozenset({"fi"}))
+    customers = {1: Customer(1, "C", "X", "none", "fi", "door_code", None)}
+    target = Visit(1, 1, None, "2026-11-30", 600, 60, "home_cleaning", "planned")
+    ctx = DayContext({1: cleaner}, customers, [target], set(), {}, {("Home", "X"): 30})
     assert hard_rule_violations(target, cleaner, ctx) == []
+
+
+def test_key_warning_when_someone_else_than_key_holder_is_chosen():
+    holder = Cleaner(1, "Avaimen haltija", "X", 480, False, frozenset({"home_cleaning"}), frozenset({"fi"}))
+    other = Cleaner(2, "Toinen", "X", 480, False, frozenset({"home_cleaning"}), frozenset({"fi"}))
+    customers = {1: Customer(1, "C", "X", "none", "fi", "key_with_regular_cleaner", 1)}
+    visit = Visit(1, 1, None, "2026-11-30", 600, 60, "home_cleaning", "planned")
+    ctx = DayContext({1: holder, 2: other}, customers, [visit], set(), {}, {("X", "X"): 10})
+    assert warnings_for(visit, ctx, chosen=other) == [
+        "Avain on vakiosiivoojalla (Avaimen haltija). Sovi avaimen luovutus ennen käyntiä."]
+    assert warnings_for(visit, ctx, chosen=holder) == []
 
 
 def test_absence_does_not_store_a_reason(con):

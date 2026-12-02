@@ -4,6 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS offers;
 DROP TABLE IF EXISTS decision_log;
 DROP TABLE IF EXISTS absences;
 DROP TABLE IF EXISTS visits;
@@ -93,6 +94,23 @@ CREATE TABLE decision_log (
     old_cleaner_id INTEGER REFERENCES cleaners(id),
     new_cleaner_id INTEGER REFERENCES cleaners(id),
     action         TEXT    NOT NULL
-                   CHECK (action IN ('assigned', 'substitute_chosen', 'rescheduled', 'call_customer')),
+                   CHECK (action IN ('assigned', 'substitute_chosen', 'rescheduled', 'call_customer',
+                                     'offered', 'offer_accepted')),
     reason         TEXT    NOT NULL
 );
+
+-- A visit offered to a cleaner, who decides whether to take the extra work.
+-- Round 1 goes to the best suggestion, round 2 to the next ones. A decline stores no reason.
+CREATE TABLE offers (
+    id         INTEGER PRIMARY KEY,
+    visit_id   INTEGER NOT NULL REFERENCES visits(id),
+    cleaner_id INTEGER NOT NULL REFERENCES cleaners(id),
+    round      INTEGER NOT NULL CHECK (round IN (1, 2)),
+    status     TEXT    NOT NULL DEFAULT 'open'
+               CHECK (status IN ('open', 'accepted', 'declined', 'expired', 'cancelled')),
+    sent_at    TEXT    NOT NULL,                      -- 'YYYY-MM-DD HH:MM:SS'
+    expires_at TEXT    NOT NULL,
+    UNIQUE (visit_id, cleaner_id)
+);
+
+CREATE INDEX idx_offers_open ON offers (status, expires_at);

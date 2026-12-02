@@ -1,7 +1,8 @@
 # Suunnittelukaaviot
 
-**Tietomalli (ER).** Yhdeksän taulua ja niiden suhteet. Käynnillä on aina asiakas, mutta siivooja voi puuttua
-(jakamaton käynti). Poissaolotaulussa on vain aikaväli, ei syytä.
+**Tietomalli (ER).** Kymmenen taulua ja niiden suhteet. Käynnillä on aina asiakas, mutta siivooja voi puuttua
+(jakamaton käynti). Poissaolotaulussa on vain aikaväli, ei syytä. Tarjoustaulussa ei ole syykenttää
+kieltäytymiselle.
 
 ```mermaid
 erDiagram
@@ -14,6 +15,8 @@ erDiagram
     CLEANERS |o--o{ VISITS : "hoitaa"
     CLEANERS ||--o{ ABSENCES : "on poissa"
     VISITS ||--o{ DECISION_LOG : "kirjataan"
+    VISITS ||--o{ OFFERS : "tarjotaan"
+    CLEANERS ||--o{ OFFERS : "saa tarjouksen"
     CLEANERS |o--o{ DECISION_LOG : "vanha / uusi siivooja"
 
     CLEANERS {
@@ -69,6 +72,15 @@ erDiagram
         text action
         text reason
     }
+    OFFERS {
+        int id PK
+        int visit_id FK
+        int cleaner_id FK
+        int round "1 tai 2"
+        text status "open, accepted, declined, expired, cancelled"
+        text sent_at
+        text expires_at "ei syykenttää"
+    }
     AREA_TRAVEL {
         text area_a PK
         text area_b PK
@@ -76,8 +88,8 @@ erDiagram
     }
 ```
 
-**Toimintakaavio: sairausaamu.** Poissaolon kirjauksesta asiakkaan viestiluonnokseen, mukana haara
-"ei sopivaa sijaista".
+**Toimintakaavio: sairausaamu.** Poissaolon kirjauksesta asiakkaan viestiluonnokseen, mukana haarat
+"tarjous siivoojille" ja "ei sopivaa sijaista".
 
 ```mermaid
 flowchart TD
@@ -87,7 +99,14 @@ flowchart TD
     open --> rules["Ehdottomat säännöt sulkevat pois syineen<br>ja pisteytys järjestää loput"]
     rules --> warn["Varoitukset näytetään<br>(esim. avain poissaolevalla)"]
     warn --> any{"Onko sopivia<br>sijaisia?"}
-    any -- "Kyllä" --> choose["Työnjohtaja valitsee sijaisen"]
+    any -- "Kyllä" --> agreed{"Onko sijainen jo<br>sovittu puhelimessa?"}
+    agreed -- "Kyllä" --> choose["Työnjohtaja valitsee sijaisen"]
+    agreed -- "Ei" --> offer["Tarjous kierroksittain:<br>1. paras ehdotus, 2. kaksi seuraavaa<br>(asiakkaan nimi piilossa)"]
+    offer --> taken{"Ottaako joku<br>vastausajassa?"}
+    taken -- "Ensimmäinen hyväksyjä<br>(säännöt tarkistetaan)" --> save
+    taken -- "Ei kukaan" --> back["Käynti palaa työnjohtajalle"]
+    back -- "Soitto sijaiselle" --> choose
+    back -- "Ei sijaista" --> decide
     choose --> check{"Palvelin tarkistaa<br>säännöt uudelleen"}
     check -- "Ei käy" --> error["Virheilmoitus"]
     error --> open
@@ -111,22 +130,28 @@ flowchart LR
     dev["Kehittäjän kone"] -- "git push" --> code
     subgraph gh["GitHub"]
         code["Repositorio<br>taifjalo/siivous-sijaisdemo"]
-        ci["GitHub Actions<br>pytest-testit"]
+        ci["GitHub Actions<br>pytest-testit ja kattavuus"]
         code -- "jokainen push" --> ci
     end
     code -- "git pull ja Reload" --> pa
-    browser["Työnjohtajan selain<br>(tietokone tai puhelin)"] -- "HTTPS" --> web
+    browser["Työnjohtajan ja siivoojan selain<br>(tietokone tai puhelin)"] -- "HTTPS" --> web
     subgraph pa["PythonAnywhere"]
         web["Verkkopalvelin<br>(HTTPS)"]
         static["Staattiset tiedostot<br>/static/"]
         flask["Flask-sovellus<br>app.py"]
         logic["Säännöt<br>matching.py"]
+        offers["Tarjouskierrokset<br>offering.py"]
         repo["Tietokantakerros<br>repository.py"]
-        sqlite[("demo.sqlite3<br>SQLite-tiedosto")]
+        sqlite[("demo.sqlite3<br>yhteinen demopäivä")]
+        visitors[("visitor_dbs/<br>kävijöiden omat kopiot")]
         web -- "/static/" --> static
         web -- "WSGI" --> flask
         flask --> logic
+        flask --> offers
+        offers --> logic
+        offers --> repo
         flask --> repo
         repo --> sqlite
+        repo --> visitors
     end
 ```
