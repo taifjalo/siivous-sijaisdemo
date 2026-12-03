@@ -65,10 +65,11 @@ matka-aikoineen, päivän enimmäistyöaika, lemmikit, asiakkaan toiveet ja avai
   "Käynti on jo käsitelty", eikä lokiin tule kahta päätöstä. Sama koskee kahta siivoojaa, jotka hyväksyvät
   tarjouksen yhtä aikaa.
 - **Raportti syntyy lokista.** Työnjohtajan ei tarvitse koota raporttia käsin: luvut lasketaan tallennetuista
-  päätöksistä ja tarjouksista. Hoitoaika mitataan ensimmäisestä poissaolokirjauksesta siihen, kun poissaolevan
-  viimeinen käynti on hoidettu. CSV:ssä sarakkeet erotetaan puolipisteellä ja tiedosto alkaa BOM-merkillä, jotta
-  suomalaisen Excelin sarakkeet ja ääkköset toimivat. Kaavana suoritettavat solut (alku =, +, - tai @) muutetaan
-  tekstiksi.
+  päätöksistä ja tarjouksista. Hoitoaika mitataan jokaiselle poissaololle erikseen: kirjauksesta siihen, kun
+  sen siivoojan viimeinen käynti on hoidettu. Jos samana päivänä on useampi poissaolo, raportti näyttää jokaisen
+  ajan ja ylimpänä pisimmän. CSV:ssä sarakkeet erotetaan puolipisteellä ja tiedosto alkaa BOM-merkillä, jotta
+  suomalaisen Excelin sarakkeet ja ääkköset toimivat. Kaavana suoritettavat solut muutetaan tekstiksi OWASP:n
+  listan mukaan (alku =, +, -, @, sarkain, rivinvaihto tai näiden leveät muodot).
 - **Tietosuoja.** Poissaolon syytä ei kysytä eikä tallenneta, ja asiakkaan viestiluonnos ei mainitse sitä.
 - **Tekniikka.** Python, Flask ja SQLite. Säännöt ovat omassa moduulissaan (`matching.py`) ilman tietokanta-
   tai web-riippuvuuksia, joten ne voi testata erikseen. Tarjouskierrokset ovat moduulissa `offering.py`, aikajana moduulissa `timeline.py` ja raportti moduulissa
@@ -85,11 +86,11 @@ matka-aikoineen, päivän enimmäistyöaika, lemmikit, asiakkaan toiveet ja avai
 
 ## Testaus
 
-65 automaattista testiä (pytest), jotka kattavat 97 % sovelluskoodista: säännöt demon skenaariota vasten,
+67 automaattista testiä (pytest), jotka kattavat 97 % sovelluskoodista: säännöt demon skenaariota vasten,
 rajatapaukset (matka-aika, päällekkäisyys, työajan raja siirtymineen, avaimen luovutus ja sijaisen oma
 poissaolo), tarjouskierrokset (kieltäytyminen, vastausajan päättyminen, kaksi samanaikaista hyväksyntää ja
 sääntöjen uusi tarkistus hyväksyessä), viestiluonnokset, tietosuoja (poissaolo- ja tarjoustauluissa ei ole
-syykenttää), aikajana ja raportti (sijainnit, työaika siirtymineen, hoitoaika, lisätyön jakautuminen, CSV:n
+syykenttää), aikajana ja raportti (sijainnit, työaika siirtymineen, hoitoaika myös kahdelle poissaololle, lisätyön jakautuminen, CSV:n
 muoto ja kaavasuojaus), web-työnkulut päästä päähän, se, ettei sama päätös tallennu kahdesti edes kahden työnjohtajan
 valitessa yhtä aikaa, sekä kävijöiden omat kopiot (kävijät eivät näe toistensa muutoksia, eikä muokattu eväste
 voi valita tiedostoa). GitHub Actions ajaa testit ja kattavuusraportin jokaisen muutoksen yhteydessä. Lisäksi

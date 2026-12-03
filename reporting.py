@@ -28,12 +28,19 @@ class ExtraWork:
 
 
 @dataclass
+class HandlingTime:
+    name: str
+    minutes: int | None      # None while the cleaner's visits are still open
+
+
+@dataclass
 class DayReport:
     visits: int
     outcomes: list           # (label, count) of final decisions
     still_open: int          # visits that still need action
     absent_open: int         # of those, visits of absent cleaners
-    handling_minutes: int | None
+    handling: list           # HandlingTime for each absence separately
+    handling_minutes: int | None   # the longest one, when every absence is handled
     extra_work: list
 
 
@@ -47,16 +54,33 @@ def _minutes_between(start: str, end: str) -> int:
     return max(0, int(delta.total_seconds() // 60))
 
 
-def handling_minutes(decisions, absence_times, absent_open: int) -> int | None:
-    """Minutes from the first absence registration until every visit of the absent cleaners was
-    handled. None while visits are still open or if no absence was registered."""
-    if not absence_times or absent_open:
+def handling_times(ctx, decisions, absences, needing_action) -> list:
+    """Handling time for each absent cleaner separately: from the registration of the absence
+    until the last decision about that cleaner's visits. Two absences on the same day are not
+    mixed, and a cleaner without visits that day is skipped."""
+    still_open = {v.cleaner_id for v in needing_action if v.cleaner_id is not None}
+    result, seen = [], set()
+    for absence in absences:
+        cleaner_id, registered = absence["cleaner_id"], absence["created_at"]
+        if cleaner_id in seen:
+            continue
+        seen.add(cleaner_id)
+        name = ctx.cleaners[cleaner_id].name
+        if cleaner_id in still_open:
+            result.append(HandlingTime(name, None))
+            continue
+        handled = [d["created_at"] for d in decisions if d["action"] in FINAL_ACTIONS
+                   and d["old_cleaner_id"] == cleaner_id and d["created_at"] >= registered]
+        if handled:
+            result.append(HandlingTime(name, _minutes_between(registered, max(handled))))
+    return result
+
+
+def longest(handling) -> int | None:
+    """The slowest absence, shown only when every absence has been handled."""
+    if not handling or any(h.minutes is None for h in handling):
         return None
-    handled = [d["created_at"] for d in decisions
-               if d["action"] in FINAL_ACTIONS and d["old_cleaner_id"] is not None]
-    if not handled:
-        return None
-    return _minutes_between(absence_times[0], max(handled))
+    return max(h.minutes for h in handling)
 
 
 def extra_work(ctx, decisions, offers_by_visit) -> list:
@@ -80,16 +104,17 @@ def extra_work(ctx, decisions, offers_by_visit) -> list:
     return sorted(rows.values(), key=lambda r: r.name)
 
 
-def build(ctx, decisions, offers_by_visit, absence_times, needing_action) -> DayReport:
+def build(ctx, decisions, offers_by_visit, absences, needing_action) -> DayReport:
     counts = {}
     for d in decisions:
         if d["action"] in FINAL_ACTIONS:
             counts[d["action"]] = counts.get(d["action"], 0) + 1
     outcomes = [(ACTION_LABELS[a], counts.get(a, 0)) for a in FINAL_ACTIONS]
     absent_open = sum(1 for v in needing_action if v.cleaner_id is not None)
+    handling = handling_times(ctx, decisions, absences, needing_action)
     return DayReport(
         visits=len(ctx.visits), outcomes=outcomes, still_open=len(needing_action), absent_open=absent_open,
-        handling_minutes=handling_minutes(decisions, absence_times, absent_open),
+        handling=handling, handling_minutes=longest(handling),
         extra_work=extra_work(ctx, decisions, offers_by_visit),
     )
 
@@ -100,11 +125,14 @@ CSV_HEADER = ["Kirjattu", "Asiakas", "Alue", "Käynti", "Palvelu", "Toimenpide",
               "Aiempi siivooja", "Uusi siivooja", "Peruste"]
 
 
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")  # OWASP CSV Injection list
+
+
 def safe_cell(value) -> str:
-    """Text for one CSV cell. A value starting with = + - or @ is prefixed with an apostrophe,
-    so a spreadsheet shows it as text instead of running it as a formula."""
+    """Text for one CSV cell. A value that a spreadsheet could run as a formula (it starts with
+    = + - @, a tab, a line break or a full-width form of these) gets an apostrophe in front."""
     text = "" if value is None else str(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+    return "'" + text if text.startswith(FORMULA_STARTS) else text
 
 
 def decisions_csv(decisions) -> str:

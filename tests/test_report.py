@@ -53,7 +53,7 @@ def handle_saras_day(con):
 def report(con):
     ctx = repo.load_day(con, DAY)
     return reporting.build(ctx, repo.decisions_for_day(con, DAY), repo.offers_for_day(con, DAY),
-                           repo.absence_times(con, DAY), repo.visits_needing_action(ctx))
+                           repo.absences_for_day(con, DAY), repo.visits_needing_action(ctx))
 
 
 def rows_by_name(con):
@@ -116,7 +116,7 @@ def test_report_after_the_sick_day(con):
                                 "Uusi tilaus jaettu": 0, "Siirretään toiseen päivään": 0,
                                 "Asiakkaalle soitetaan": 1}
     assert (r.still_open, r.absent_open) == (1, 0)                # only the new order is left
-    assert repo.absence_times(con, DAY) == ["2026-11-30 07:00"]
+    assert [tuple(a) for a in repo.absences_for_day(con, DAY)] == [(SARA, "2026-11-30 07:00")]
     assert r.handling_minutes == 5                                # 07:00 -> 07:05
 
 
@@ -130,6 +130,32 @@ def test_report_shows_how_extra_work_was_shared(con):
         "Mikko T.": (1, 0, 0, 0, 0, 0),         # his offer was cancelled when Noora accepted
         "Noora P.": (1, 1, 0, 0, 0, 150),
     }
+
+
+def handle_two_absences(con, handle_aino=True):
+    """Sara is absent from 07:00 and her visits are handled by 07:03. Aino is reported at 07:04."""
+    repo.register_absence(con, SARA, DAY, DAY)                                          # 07:00
+    repo.assign(con, visit_of(con, "Mäkinen"), LEENA, "Tuttu koti")                     # 07:01
+    repo.assign(con, visit_of(con, "Nieminen"), MIKKO, "Vapaa")                         # 07:02
+    repo.resolve_without_substitute(con, visit_of(con, "Lindholm"), "call_customer")    # 07:03
+    repo.register_absence(con, AINO, DAY, DAY)                                          # 07:04
+    if handle_aino:
+        repo.resolve_without_substitute(con, visit_of(con, "Heikkilä"), "rescheduled")  # 07:05
+        repo.resolve_without_substitute(con, visit_of(con, "Laine"), "call_customer")   # 07:06
+
+
+def test_two_absences_on_the_same_day_are_measured_separately(con):
+    handle_two_absences(con)
+    r = report(con)
+    assert [(h.name, h.minutes) for h in r.handling] == [("Sara K.", 3), ("Aino R.", 2)]
+    assert r.handling_minutes == 3          # the slowest one, not 07:00 -> 07:06
+
+
+def test_an_open_absence_does_not_hide_a_handled_one(con):
+    handle_two_absences(con, handle_aino=False)
+    r = report(con)
+    assert [(h.name, h.minutes) for h in r.handling] == [("Sara K.", 3), ("Aino R.", None)]
+    assert (r.handling_minutes, r.absent_open) == (None, 2)
 
 
 def test_handling_time_waits_until_every_visit_of_the_absent_cleaner_is_handled(con):
@@ -155,6 +181,8 @@ def test_csv_export_opens_in_a_spreadsheet(con):
 def test_csv_cell_cannot_become_a_formula():
     assert [reporting.safe_cell(v) for v in ("=1+1", "+3", "-2", "@SUM(A1)", "Mäkinen", None)] == \
         ["'=1+1", "'+3", "'-2", "'@SUM(A1)", "Mäkinen", ""]
+    # OWASP also lists a line break and full-width forms of the formula characters
+    assert [reporting.safe_cell(v) for v in ("\n=1+1", "＝1+1", "＠SUM(A1)")] == ["'\n=1+1", "'＝1+1", "'＠SUM(A1)"]
 
 
 # --- Web ----------------------------------------------------------------------------------------

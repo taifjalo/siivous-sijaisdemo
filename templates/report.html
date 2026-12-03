@@ -18,6 +18,11 @@
     <p class="hint">{% if report.absent_open %}Poissaolevan siivoojan käyntejä on vielä hoitamatta ({{ report.absent_open }}).
       {% else %}Aika näkyy, kun poissaolo on kirjattu ja sen käynnit hoidettu.{% endif %}</p>
   {% endif %}
+  {% if report.handling|length > 1 %}
+    <p class="hint">Jokainen poissaolo erikseen:
+      {% for h in report.handling %}{{ h.name }} {% if h.minutes is none %}kesken{% elif h.minutes == 0 %}&lt; 1 min{% else %}{{ h.minutes }} min{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}.
+      {% if report.handling_minutes is not none %}Yllä näkyy pisin.{% endif %}</p>
+  {% endif %}
 </section>
 
 <section class="card">

@@ -7,6 +7,6 @@ Kokeile: kirjaa Sara K. poissaolevaksi. Näet perustellut ehdotukset, avainvaroi
 
 Valinnat: ehdottomat säännöt (taito, aikataulu matka-aikoineen, työaika siirtymineen, lemmikit, asiakkaan toive) ja pisteytys (tuttu koti, matka-aika, kieli). Kahden työnjohtajan valinta tai kahden siivoojan hyväksyntä samaan aikaan ei tallennu kahdesti. Poissaolon syytä ei tallenneta. Python, Flask ja SQLite.
 
-Testaus: 65 automaattista testiä (kattavuus 97 % sovelluskoodista) GitHub Actionsissa sekä käsin selaimessa.
+Testaus: 67 automaattista testiä (kattavuus 97 % sovelluskoodista) GitHub Actionsissa sekä käsin selaimessa.
 
 Keskeneräistä: ei kirjautumista, matka-ajat ovat aluetasoisia ja pisteytyksen painot oletuksia. Tarkemmin README:ssä.

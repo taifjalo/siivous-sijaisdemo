@@ -333,7 +333,7 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
             offering.expire_due(con)
             ctx = repo.load_day(con, day)
             report = reporting.build(ctx, repo.decisions_for_day(con, day), repo.offers_for_day(con, day),
-                                     repo.absence_times(con, day), repo.visits_needing_action(ctx))
+                                     repo.absences_for_day(con, day), repo.visits_needing_action(ctx))
             return render_template("report.html", day=date.fromisoformat(day), report=report)
         finally:
             con.close()

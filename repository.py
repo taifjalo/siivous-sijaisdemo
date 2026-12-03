@@ -148,11 +148,11 @@ def decisions_for_day(con, day: str) -> list:
         "WHERE v.date = ? ORDER BY d.id", (day,)).fetchall()
 
 
-def absence_times(con, day: str) -> list:
-    """When the absences covering the day were registered ('YYYY-MM-DD HH:MM'), oldest first."""
-    return [r["created_at"] for r in con.execute(
-        "SELECT created_at FROM absences WHERE start_date <= ? AND end_date >= ? ORDER BY created_at",
-        (day, day))]
+def absences_for_day(con, day: str) -> list:
+    """Absences covering the day: who and when it was registered ('YYYY-MM-DD HH:MM'), oldest first."""
+    return con.execute(
+        "SELECT cleaner_id, created_at FROM absences WHERE start_date <= ? AND end_date >= ? ORDER BY created_at, id",
+        (day, day)).fetchall()
 
 
 # --- Offers -------------------------------------------------------------------------------------
