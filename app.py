@@ -36,6 +36,10 @@ MAX_VISITOR_DBS = 200                  # keeps disk use small on a public demo
 VISITOR_DB_MAX_AGE = 2 * 24 * 60 * 60  # seconds
 
 
+ALREADY_HANDLED = "Käynti on jo käsitelty."
+DONE_TEMPLATE = "done.html"
+
+
 def create_app(db_path=None, per_visitor=None, visitor_dir=None):
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "demo-only-key")
@@ -188,7 +192,7 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
             ctx = repo.load_day(con, visit.date)
             # A refreshed or repeated form must not save the same decision twice.
             if visit not in repo.visits_needing_action(ctx):
-                flash("Käynti on jo käsitelty.", "warning")
+                flash(ALREADY_HANDLED, "warning")
                 return redirect(url_for("index"))
             cleaner = ctx.cleaners.get(request.form.get("cleaner_id", type=int))
             if cleaner is None:
@@ -206,10 +210,10 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
                 repo.assign(con, visit, cleaner.id, "; ".join(text for _, text in chosen.reasons))
             except repo.AlreadyHandled:
                 # Another supervisor saved a decision between our read and our write.
-                flash("Käynti on jo käsitelty.", "warning")
+                flash(ALREADY_HANDLED, "warning")
                 return redirect(url_for("index"))
             message = customer_message(visit, cleaner, ctx)
-            return render_template("done.html", visit=visit, customer=customer,
+            return render_template(DONE_TEMPLATE, visit=visit, customer=customer,
                                    title=f"{cleaner.name} hoitaa käynnin", message=message,
                                    warnings=warnings_for(visit, ctx, chosen=cleaner))
         finally:
@@ -225,16 +229,16 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
             visit = repo.get_visit(con, visit_id) or abort(404)
             ctx = repo.load_day(con, visit.date)
             if visit not in repo.visits_needing_action(ctx):
-                flash("Käynti on jo käsitelty.", "warning")
+                flash(ALREADY_HANDLED, "warning")
                 return redirect(url_for("index"))
             customer = ctx.customers[visit.customer_id]
             try:
                 repo.resolve_without_substitute(con, visit, action)
             except repo.AlreadyHandled:
-                flash("Käynti on jo käsitelty.", "warning")
+                flash(ALREADY_HANDLED, "warning")
                 return redirect(url_for("index"))
             title = "Käynti siirretään toiseen päivään" if action == "rescheduled" else "Asiakkaalle soitetaan"
-            return render_template("done.html", visit=visit, customer=customer, title=title,
+            return render_template(DONE_TEMPLATE, visit=visit, customer=customer, title=title,
                                    message=no_substitute_message(visit), warnings=[])
         finally:
             con.close()
@@ -302,7 +306,7 @@ def create_app(db_path=None, per_visitor=None, visitor_dir=None):
                 flash(f"Käynti ei enää sovi päivääsi: {'; '.join(e.violations)}", "error")
                 return back
             return render_template(
-                "done.html", visit=visit, customer=ctx.customers[visit.customer_id],
+                DONE_TEMPLATE, visit=visit, customer=ctx.customers[visit.customer_id],
                 title=f"{cleaner.name} hyväksyi tarjouksen", message=customer_message(visit, cleaner, ctx),
                 warnings=warnings_for(visit, ctx, chosen=cleaner),
                 note="Siivooja otti käynnin itse. Käynti on nyt hänen kalenterissaan, ja työnjohtaja näkee tämän:",

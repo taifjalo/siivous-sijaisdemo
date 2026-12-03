@@ -28,6 +28,7 @@
 <section class="card">
   <h2>Mitä käynneille päätettiin</h2>
   <table>
+    <thead><tr><th>Päätös</th><th class="n">Käyntejä</th></tr></thead>
     <tbody>
     {% for label, count in report.outcomes %}
       <tr><td>{{ label }}</td><td class="n">{{ count }}</td></tr>

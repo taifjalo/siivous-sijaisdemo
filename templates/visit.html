@@ -44,8 +44,8 @@
     <section class="card">
       <h2>Tarjous odottaa vastausta</h2>
       {{ offer_list() }}
-      <p class="hint">Siivoojalle lähtevä ilmoitus (luonnos, demo ei lähetä):</p>
-      <textarea rows="4" readonly>{{ offer_text }}</textarea>
+      <p class="hint"><label for="offer-message">Siivoojalle lähtevä ilmoitus (luonnos, demo ei lähetä):</label></p>
+      <textarea id="offer-message" rows="4" readonly>{{ offer_text }}</textarea>
       <p class="hint">Ensimmäinen hyväksyjä saa käynnin. Jos sovit siivoojan kanssa puhelimessa, voit myös valita
         hänet suoraan alta, jolloin avoimet tarjoukset perutaan.</p>
     </section>
