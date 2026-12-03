@@ -10,5 +10,3 @@ Valinnat: ehdottomat säännöt (taito, aikataulu matka-aikoineen, työaika siir
 Testaus: 65 automaattista testiä (kattavuus 97 % sovelluskoodista) GitHub Actionsissa sekä käsin selaimessa.
 
 Keskeneräistä: ei kirjautumista, matka-ajat ovat aluetasoisia ja pisteytyksen painot oletuksia. Tarkemmin README:ssä.
-
-Tekoäly: käytin tekoälytyökalua ohjelmoinnin tukena. Rajasin ongelman, suunnittelin tietomallin ja säännöt sekä arvioin ja testasin ratkaisun (README: Tekoälyn käyttö).
