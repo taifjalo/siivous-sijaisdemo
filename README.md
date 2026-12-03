@@ -139,6 +139,9 @@ uusimman koodin GitHubista ja käynnistää sovelluksen uudelleen.
   kun joku avaa sivun. Tuotannossa ajastettu taustatyö sulkisi vanhentuneet tarjoukset ja lähettäisi ilmoitukset,
   vaikka kukaan ei avaisi sovellusta.
 - Oma demokopio tunnistetaan evästeestä. Jos selain estää evästeet, muutokset eivät säily.
+- Poissaolo kirjataan päivän tarkkuudella. Jos siivooja sairastuu kesken päivän, myös aamun jo tehty käynti
+  näkyy käsiteltävänä, koska demossa päivän käynnit eivät merkitse itseään tehdyiksi. Tuotannossa poissaololle
+  tulisi alkamisaika, ja vain sen jälkeen alkavat käynnit vapautuisivat.
 
 ## Jatkokehitys
 
